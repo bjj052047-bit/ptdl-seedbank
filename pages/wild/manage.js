@@ -395,7 +395,10 @@ export default function WildManagePage() {
           <h4 className="serif" style={{ margin: 0 }}>
             {t('wild.allTitle', { n: allRows.length, s: speciesList.length })}
           </h4>
-          <button className="btn btn-ghost" onClick={handleExport} disabled={allRows.length === 0}>{t('wild.export')}</button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn btn-ghost" onClick={() => router.push('/wild/labels')} disabled={allRows.length === 0}>{t('wildLabels.open')}</button>
+            <button className="btn btn-ghost" onClick={handleExport} disabled={allRows.length === 0}>{t('wild.export')}</button>
+          </div>
         </div>
         <p style={{ ...hint, marginTop: 6 }}>{t('wild.exportHelp')}</p>
         <div style={{ display: 'flex', gap: 10, marginBottom: 10, marginTop: 10 }}>

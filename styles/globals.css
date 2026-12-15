@@ -296,3 +296,42 @@ nav.tabs .nav-dropdown a.active { background: rgba(63,93,58,0.12); color: var(--
   .board-table td.board-num, .board-table th.board-num { width: 48px; }
   .board-write-head { grid-template-columns: 1fr !important; }
 }
+
+/* ---- 야생벼: 포트 페이지 / 특이사항 ---- */
+.wild-pot-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .wild-pot-layout { grid-template-columns: 1fr; } }
+.wild-cat-btn {
+  font-family: 'Pretendard', -apple-system, sans-serif; font-size: 13px; padding: 7px 12px;
+  border: 1px solid var(--line); border-radius: 16px; background: #fff; color: var(--ink); cursor: pointer;
+}
+.wild-cat-btn.on { background: var(--green-deep); border-color: var(--green-deep); color: #fff; font-weight: 600; }
+.wild-note-cat {
+  display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; margin-right: 6px; border-radius: 10px;
+  background: rgba(63,93,58,0.12); color: var(--green-deep); vertical-align: 1px;
+}
+.wild-note-list { list-style: none; margin: 0; padding: 0; }
+.wild-note-list li { padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.wild-note-list li:first-child { padding-top: 0; }
+.wild-note-list li:last-child { border-bottom: none; }
+.wild-note-del { font-size: 11px; background: none; border: none; color: var(--danger); cursor: pointer; padding: 0; }
+
+/* ---- 야생벼: QR 라벨 (화면 미리보기와 인쇄 결과가 같음) ---- */
+.label-sheet { display: flex; flex-wrap: wrap; gap: 2mm; }
+.wild-label {
+  box-sizing: border-box; display: flex; align-items: center; gap: 2mm; padding: 1.5mm 2mm;
+  background: #fff; color: #000; border: 0.2mm dashed #999; overflow: hidden; break-inside: avoid; page-break-inside: avoid;
+}
+.wild-label-qr { flex: none; }
+.wild-label-qr svg { width: 100%; height: 100%; display: block; }
+.wild-label-text { min-width: 0; line-height: 1.15; font-family: 'Pretendard', -apple-system, sans-serif; }
+.wild-label-sn { font-weight: 800; letter-spacing: -0.02em; }
+.wild-label-sp { font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wild-label-small { color: #333; margin-top: 0.5mm; }
+.wild-label-small div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media print {
+  @page { size: A4; margin: 8mm; }
+  body { background: #fff !important; }
+  .no-print { display: none !important; }
+  .wrap { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+}

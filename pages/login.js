@@ -4,8 +4,16 @@ import { supabase } from '../lib/supabaseClient';
 import { useLang } from '../lib/i18n';
 import LangToggle from '../components/LangToggle';
 
+// 로그인 후 돌아갈 주소 (QR로 포트 페이지에 들어왔다가 로그인하는 경우 등)
+// 우리 사이트 안의 주소(/로 시작)만 허용해서 다른 사이트로 넘어가는 것을 막음
+function safeNext(q) {
+  const v = Array.isArray(q) ? q[0] : q;
+  return typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : '/';
+}
+
 export default function LoginPage() {
   const router = useRouter();
+  const nextPath = safeNext(router.query.next);
   const { t } = useLang();
   const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
   const [name, setName] = useState('');
@@ -15,10 +23,11 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (!router.isReady) return; // 주소의 ?next= 값을 읽을 수 있을 때까지 기다림
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) router.replace('/');
+      if (data.session) router.replace(nextPath);
     });
-  }, [router]);
+  }, [router, nextPath]);
 
   async function handleSignup(e) {
     e.preventDefault();
@@ -66,7 +75,7 @@ export default function LoginPage() {
       setBusy(false);
       return;
     }
-    router.push('/');
+    router.push(nextPath);
   }
 
   return (

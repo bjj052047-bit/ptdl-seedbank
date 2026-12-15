@@ -6,7 +6,7 @@ import Nav from '../components/Nav';
 import { useLang } from '../lib/i18n';
 
 // 테이블/동작 이름은 lib/i18n.js의 'audit.tbl.*', 'audit.act.*'에 있습니다
-const TABLES = ['seeds', 'seed_transactions', 'seed_requests', 'lab_reservations', 'bed_reservations', 'wild_rice'];
+const TABLES = ['seeds', 'seed_transactions', 'seed_requests', 'lab_reservations', 'bed_reservations', 'wild_rice', 'wild_rice_notes'];
 const ACTION_COLOR = {
   INSERT: { bg: 'rgba(63,93,58,0.14)', fg: 'var(--green-deep)' },
   UPDATE: { bg: 'rgba(201,162,75,0.2)', fg: '#7a5d15' },
