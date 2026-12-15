@@ -330,9 +330,31 @@ nav.tabs .nav-dropdown a.active { background: rgba(63,93,58,0.12); color: var(--
 .wild-label-small { color: #333; margin-top: 0.5mm; }
 .wild-label-small div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* ---- 폼텍 라벨지 (A4 한 장 = 실제 크기, 칸 위치 고정) ---- */
+.label-page {
+  position: relative; width: 210mm; height: 297mm; background: #fff; overflow: hidden;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.15); margin: 0 0 16px;
+}
+@media screen { .label-page { zoom: 0.62; } }
+.ft-cell {
+  position: absolute; box-sizing: border-box; display: flex; align-items: center; gap: 2mm;
+  color: #000; overflow: hidden; outline: 0.2mm dashed #c9c9c9; outline-offset: -0.1mm;
+}
+.ft-cell.empty { background: repeating-linear-gradient(45deg, #fafafa, #fafafa 2mm, #f0f0f0 2mm, #f0f0f0 4mm); }
+.label-page.landscape { width: 297mm; height: 210mm; }
+.ft-cell.tall { flex-direction: column; justify-content: center; gap: 2mm; text-align: center; }
+.ft-cell .wild-label-qr { flex: none; }
+.ft-cell .wild-label-text { min-width: 0; }
+
 @media print {
   @page { size: A4; margin: 8mm; }
   body { background: #fff !important; }
   .no-print { display: none !important; }
   .wrap { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  .label-page { box-shadow: none; margin: 0; break-after: page; page-break-after: always; }
+  .label-page:last-child { break-after: auto; page-break-after: auto; }
+  .ft-cell { outline: none; }
+  .ft-cell.empty { background: none; }
+  .ft-cell.guide { outline: 0.2mm solid #000; }
+  body, html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
