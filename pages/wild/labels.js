@@ -1,12 +1,12 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/router';
-import QRCode from 'qrcode';
 import { supabase } from '../../lib/supabaseClient';
 import { fetchAll } from '../../lib/fetchAll';
 import { useProfile } from '../../lib/useProfile';
 import Nav from '../../components/Nav';
 import { useLang } from '../../lib/i18n';
 import { compareCode, potPath } from '../../lib/wildRice';
+import { qrSvg, downloadZip, downloadOnePng } from '../../lib/qrLabels';
 
 // ------------------------------------------------------------
 // 야생벼 QR 라벨 출력 (담당자·승인자·개발자)
@@ -16,12 +16,16 @@ import { compareCode, potPath } from '../../lib/wildRice';
 // - /wild/labels?codes=2-1,2-2 처럼 열면 그 포트만 미리 골라진 상태로 열림
 // ------------------------------------------------------------
 
-// 라벨 크기 (mm). qr = QR 한 변 길이
+// 라벨 크기 (mm). 라벨 안에는 QR + S.N + 환경만 들어감
 const SIZES = {
-  s: { w: 40, h: 22, qr: 18, sn: 15, sp: 7.5, small: 6 },
-  m: { w: 50, h: 30, qr: 25, sn: 19, sp: 9, small: 7 },
-  l: { w: 70, h: 40, qr: 34, sn: 26, sp: 11, small: 8.5 },
+  s: { w: 40, h: 22 },
+  m: { w: 50, h: 30 },
+  l: { w: 70, h: 40 },
 };
+// 크기에 맞춰 QR·글자 크기 계산 (높이 기준)
+function layout(w, h) {
+  return { w, h, qr: h - 3, sn: Math.max(9, h * 0.62), hab: Math.max(6, h * 0.32) };
+}
 
 export default function WildLabelsPage() {
   const router = useRouter();
@@ -34,7 +38,9 @@ export default function WildLabelsPage() {
   const [query, setQuery] = useState('');
   const [speciesFilter, setSpeciesFilter] = useState('');
   const [size, setSize] = useState('m');
-  const [showInfo, setShowInfo] = useState(true); // IRGC No., 원산지 표시 여부
+  const [customW, setCustomW] = useState('50'); // 직접 입력 크기 (mm)
+  const [customH, setCustomH] = useState('30');
+  const [dlBusy, setDlBusy] = useState(null); // 내려받는 중 진행 상황 문구
   const [svgs, setSvgs] = useState({}); // S.N → QR 그림(svg)
   const [origin, setOrigin] = useState('');
 
@@ -65,7 +71,7 @@ export default function WildLabelsPage() {
     const q = query.trim().toLowerCase();
     return pots
       .filter((r) => !speciesFilter || r.species === speciesFilter)
-      .filter((r) => !q || [r.code, r.species, r.accession_no, r.origin].some((v) => (v || '').toLowerCase().includes(q)));
+      .filter((r) => !q || [r.code, r.species, r.accession_no, r.origin, r.habitat].some((v) => (v || '').toLowerCase().includes(q)));
   }, [pots, query, speciesFilter]);
 
   const chosen = useMemo(() => pots.filter((r) => selected.has(r.code)), [pots, selected]);
@@ -77,9 +83,7 @@ export default function WildLabelsPage() {
     (async () => {
       const next = {};
       for (const r of chosen) {
-        next[r.code] = svgs[r.code] || await QRCode.toString(origin + potPath(r.code), {
-          type: 'svg', errorCorrectionLevel: 'Q', margin: 0, color: { dark: '#000000', light: '#ffffff' },
-        });
+        next[r.code] = svgs[r.code] || await qrSvg(origin, r.code);
       }
       if (!cancelled) setSvgs(next);
     })();
@@ -104,7 +108,29 @@ export default function WildLabelsPage() {
 
   if (loading || !session || !profile || !allowed) return <div className="wrap"><p>{t('common.loading')}</p></div>;
 
-  const sz = SIZES[size];
+  const base = size === 'c'
+    ? { w: Math.min(150, Math.max(15, Number(customW) || 50)), h: Math.min(100, Math.max(10, Number(customH) || 30)) }
+    : SIZES[size];
+  const sz = layout(base.w, base.h);
+
+  async function handleDownload(kind) {
+    if (chosen.length === 0) return;
+    setDlBusy(t('wildLabels.dlPreparing'));
+    try {
+      if (chosen.length === 1) {
+        await downloadOnePng({ origin, row: chosen[0], kind, size: base });
+      } else {
+        await downloadZip({
+          origin, rows: chosen, kind, size: base,
+          onProgress: (i, n) => setDlBusy(t('wildLabels.dlProgress', { i, n })),
+        });
+      }
+    } catch (e) {
+      window.alert(t('common.actionFailed', { msg: e.message }));
+    } finally {
+      setDlBusy(null);
+    }
+  }
   const ready = chosen.length > 0 && chosen.every((r) => svgs[r.code]);
 
   return (
@@ -136,7 +162,7 @@ export default function WildLabelsPage() {
                       <td style={{ width: 28 }}><input type="checkbox" readOnly checked={selected.has(r.code)} style={{ width: 'auto' }} /></td>
                       <td className="code-cell">{r.code}</td>
                       <td style={{ fontStyle: 'italic' }}>{r.species}</td>
-                      <td>{r.accession_no || '-'}</td>
+                      <td>{r.habitat || <span style={{ color: '#b3ab95' }}>{t('wildLabels.noHabitat')}</span>}</td>
                       <td>{r.pot_type || '-'}</td>
                     </tr>
                   ))}
@@ -154,15 +180,26 @@ export default function WildLabelsPage() {
                 <option value="s">{t('wildLabels.size.s')}</option>
                 <option value="m">{t('wildLabels.size.m')}</option>
                 <option value="l">{t('wildLabels.size.l')}</option>
+                <option value="c">{t('wildLabels.size.c')}</option>
               </select>
             </div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 400, fontSize: 13, marginBottom: 12 }}>
-              <input type="checkbox" checked={showInfo} onChange={(e) => setShowInfo(e.target.checked)} style={{ width: 'auto' }} />
-              {t('wildLabels.showInfo')}
-            </label>
+            {size === 'c' && (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12, fontSize: 13 }}>
+                <input value={customW} onChange={(e) => setCustomW(e.target.value)} inputMode="decimal" style={{ width: 70 }} /> mm ×
+                <input value={customH} onChange={(e) => setCustomH(e.target.value)} inputMode="decimal" style={{ width: 70 }} /> mm
+                <span style={{ color: '#847d68', fontSize: 11.5 }}>{t('wildLabels.customHint')}</span>
+              </div>
+            )}
             <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>{t('wildLabels.selectedCount', { n: chosen.length })}</div>
-            <button className="btn btn-primary" onClick={() => window.print()} disabled={!ready}>{t('wildLabels.printBtn')}</button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="btn btn-primary" onClick={() => handleDownload('qr')} disabled={!ready || !!dlBusy}>{t('wildLabels.dlQr')}</button>
+              <button className="btn btn-ghost" onClick={() => handleDownload('label')} disabled={!ready || !!dlBusy}>{t('wildLabels.dlLabel')}</button>
+              <button className="btn btn-ghost" onClick={() => window.print()} disabled={!ready || !!dlBusy}>{t('wildLabels.printBtn')}</button>
+            </div>
+            {dlBusy && <div className="msg ok">{dlBusy}</div>}
             <p style={{ fontSize: 11.5, color: '#847d68', lineHeight: 1.65, marginTop: 12 }}>
+              {t('wildLabels.dlHelp1')}<br />
+              {t('wildLabels.dlHelp2')}<br />
               {t('wildLabels.help1')}<br />
               {t('wildLabels.help2')}<br />
               <span className="mono">{t('wildLabels.qrAddress')}: {origin}{potPath('S.N')}</span>
@@ -181,14 +218,7 @@ export default function WildLabelsPage() {
             <div className="wild-label-qr" style={{ width: `${sz.qr}mm`, height: `${sz.qr}mm` }} dangerouslySetInnerHTML={{ __html: svgs[r.code] || '' }} />
             <div className="wild-label-text">
               <div className="wild-label-sn" style={{ fontSize: `${sz.sn}pt` }}>{r.code}</div>
-              <div className="wild-label-sp" style={{ fontSize: `${sz.sp}pt` }}>{r.species}</div>
-              {showInfo && (
-                <div className="wild-label-small" style={{ fontSize: `${sz.small}pt` }}>
-                  {r.accession_no && <div>{r.accession_no}</div>}
-                  {r.genome_type && <div>{r.genome_type}</div>}
-                  {r.origin && <div>{r.origin}</div>}
-                </div>
-              )}
+              {r.habitat && <div className="wild-label-hab" style={{ fontSize: `${sz.hab}pt` }}>{r.habitat}</div>}
             </div>
           </div>
         ))}

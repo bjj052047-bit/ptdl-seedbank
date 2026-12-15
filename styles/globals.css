@@ -326,6 +326,7 @@ nav.tabs .nav-dropdown a.active { background: rgba(63,93,58,0.12); color: var(--
 .wild-label-text { min-width: 0; line-height: 1.15; font-family: 'Pretendard', -apple-system, sans-serif; }
 .wild-label-sn { font-weight: 800; letter-spacing: -0.02em; }
 .wild-label-sp { font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wild-label-hab { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.6mm; }
 .wild-label-small { color: #333; margin-top: 0.5mm; }
 .wild-label-small div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

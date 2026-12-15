@@ -745,3 +745,10 @@ begin
              for each row execute function audit_trigger_func()';
   end if;
 end $$;
+
+-- ============================================================
+-- 마이그레이션 (2026-12): 야생벼 서식지 환경 정보 칸 추가
+-- 예: 고온건조, 고온다습, 저온다습 …
+-- Supabase > SQL Editor에 이 내용을 붙여넣고 Run 하세요. 여러 번 실행해도 안전합니다.
+-- ============================================================
+alter table public.wild_rice add column if not exists habitat text;

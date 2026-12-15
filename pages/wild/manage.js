@@ -16,7 +16,9 @@ import { WILD_COLUMNS, rowsToRecords, parsePasted, compareCode, toExcelRow, toDb
 // 데이터는 Supabase의 wild_rice 테이블에 저장됩니다. (포트 1개 = 1줄, S.N이 고유번호)
 // ------------------------------------------------------------
 
-const emptyForm = { code: '', species: '', genome_type: '', accession_no: '', origin: '', pot_type: '', notes: '' };
+const emptyForm = { code: '', species: '', genome_type: '', accession_no: '', origin: '', habitat: '', pot_type: '', notes: '' };
+// 환경 정보 자동완성 기본값 (이미 입력된 값도 함께 보여줌)
+const HABITAT_SUGGESTIONS = ['고온건조', '고온다습', '저온건조', '저온다습', '온난다습', '온난건조'];
 const POT_SUGGESTIONS = ['regular pot', 'tray cell', 'big red pot'];
 const CHUNK = 100; // 한 번에 저장하는 줄 수
 
@@ -68,6 +70,7 @@ export default function WildManagePage() {
   // 자동완성용 목록 (이미 등록된 값에서 가져옴)
   const speciesList = useMemo(() => [...new Set(allRows.map((r) => r.species).filter(Boolean))].sort(), [allRows]);
   const genomeList = useMemo(() => [...new Set(allRows.map((r) => r.genome_type).filter(Boolean))].sort(), [allRows]);
+  const habitatList = useMemo(() => [...new Set([...HABITAT_SUGGESTIONS, ...allRows.map((r) => r.habitat).filter(Boolean)])], [allRows]);
   const potList = useMemo(() => [...new Set([...POT_SUGGESTIONS, ...allRows.map((r) => r.pot_type).filter(Boolean)])], [allRows]);
   const existingCodes = useMemo(() => new Set(allRows.map((r) => r.code)), [allRows]);
 
@@ -216,7 +219,7 @@ export default function WildManagePage() {
   // ---------------- 엑셀 내려받기 ----------------
   function downloadExcel(rows, filename) {
     const ws = XLSX.utils.json_to_sheet(rows, { header: WILD_COLUMNS.map((c) => c.header) });
-    ws['!cols'] = [{ wch: 8 }, { wch: 22 }, { wch: 12 }, { wch: 14 }, { wch: 22 }, { wch: 14 }, { wch: 30 }];
+    ws['!cols'] = [{ wch: 8 }, { wch: 22 }, { wch: 12 }, { wch: 14 }, { wch: 22 }, { wch: 12 }, { wch: 14 }, { wch: 30 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, '야생벼');
     XLSX.writeFile(wb, filename);
@@ -236,7 +239,7 @@ export default function WildManagePage() {
     const q = query.trim().toLowerCase();
     return allRows
       .filter((r) => !speciesFilter || r.species === speciesFilter)
-      .filter((r) => !q || [r.code, r.species, r.accession_no, r.origin, r.genome_type, r.notes]
+      .filter((r) => !q || [r.code, r.species, r.accession_no, r.origin, r.habitat, r.genome_type, r.notes]
         .some((v) => (v || '').toLowerCase().includes(q)))
       .sort((a, b) => compareCode(a.code, b.code));
   }, [allRows, query, speciesFilter]);
@@ -282,6 +285,13 @@ export default function WildManagePage() {
                 <label>{t('wild.originLabel')}</label>
                 <input value={form.origin} onChange={(e) => setField('origin', e.target.value)} placeholder={`${t('common.eg')} Myanmar`} />
               </div>
+              <div className="field">
+                <label>{t('wild.habitatLabel')}</label>
+                <input value={form.habitat} onChange={(e) => setField('habitat', e.target.value)} list="wild-habitat-list" placeholder={`${t('common.eg')} 고온다습`} />
+                <datalist id="wild-habitat-list">{habitatList.map((s) => <option key={s} value={s} />)}</datalist>
+              </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div className="field">
                 <label>{t('wild.potLabel')}</label>
                 <input value={form.pot_type} onChange={(e) => setField('pot_type', e.target.value)} list="wild-pot-list" placeholder={`${t('common.eg')} regular pot`} />
@@ -424,6 +434,7 @@ export default function WildManagePage() {
                   <td>{r.genome_type || '-'}</td>
                   <td>{r.accession_no || '-'}</td>
                   <td>{r.origin || '-'}</td>
+                  <td>{r.habitat || '-'}</td>
                   <td>{r.pot_type || '-'}</td>
                   <td style={{ maxWidth: 200, fontSize: 12 }}>{r.notes || ''}</td>
                   <td style={{ display: 'flex', gap: 6 }}>

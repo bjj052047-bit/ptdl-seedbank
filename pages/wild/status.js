@@ -74,7 +74,7 @@ export default function WildStatusPage() {
     const list = pots
       .filter((r) => !speciesFilter || r.species === speciesFilter)
       .filter((r) => !onlyNotes || latest.has(r.id))
-      .filter((r) => !q || [r.code, r.species, r.accession_no, r.origin, r.genome_type, r.notes, latest.get(r.id)?.note]
+      .filter((r) => !q || [r.code, r.species, r.accession_no, r.origin, r.habitat, r.genome_type, r.notes, latest.get(r.id)?.note]
         .some((v) => (v || '').toLowerCase().includes(q)));
 
     const map = new Map();
@@ -94,6 +94,7 @@ export default function WildStatusPage() {
         genome: uniq(members.map((m) => m.genome_type)),
         accession: uniq(members.map((m) => m.accession_no)),
         origin: uniq(members.map((m) => m.origin)),
+        habitat: uniq(members.map((m) => m.habitat)),
         pots: uniq(members.map((m) => m.pot_type)),
         newest,
         newestPot: newest ? members.find((m) => m.id === newest.wild_id)?.code : null,
@@ -161,7 +162,7 @@ export default function WildStatusPage() {
           <table>
             <thead>
               <tr>
-                <th>S.N</th><th>Species</th><th>Genome</th><th>IRGC No.</th><th>Origin</th><th>Pot</th>
+                <th>S.N</th><th>Species</th><th>Genome</th><th>IRGC No.</th><th>Origin</th><th>{t('wild.habitatShort')}</th><th>Pot</th>
                 <th style={{ minWidth: 220 }}>{t('wildStatus.latestNote')}</th>
               </tr>
             </thead>
@@ -177,6 +178,7 @@ export default function WildStatusPage() {
                       <td>{r.genome_type || '-'}</td>
                       <td>{r.accession_no || '-'}</td>
                       <td>{r.origin || '-'}</td>
+                      <td>{r.habitat || '-'}</td>
                       <td>{r.pot_type || '-'}</td>
                       <td><NoteCell n={latest.get(r.id)} t={t} fmtDate={fmtDate} /></td>
                     </tr>
@@ -194,6 +196,7 @@ export default function WildStatusPage() {
                     <td>{join(g.genome)}</td>
                     <td>{join(g.accession)}</td>
                     <td>{join(g.origin)}</td>
+                    <td>{join(g.habitat)}</td>
                     <td>{join(g.pots, 3)}</td>
                     <td>
                       {g.newest ? (
@@ -211,6 +214,7 @@ export default function WildStatusPage() {
                       <td>{r.genome_type || '-'}</td>
                       <td>{r.accession_no || '-'}</td>
                       <td>{r.origin || '-'}</td>
+                      <td>{r.habitat || '-'}</td>
                       <td>{r.pot_type || '-'}</td>
                       <td><NoteCell n={latest.get(r.id)} t={t} fmtDate={fmtDate} /></td>
                     </tr>

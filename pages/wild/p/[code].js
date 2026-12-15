@@ -95,6 +95,7 @@ export default function PotPage() {
     ['Genome type', pot.genome_type],
     ['IRGC No.', pot.accession_no],
     ['Origin', pot.origin],
+    [t('wild.habitatShort'), pot.habitat],
     ['Pot', pot.pot_type],
     [t('field.notes'), pot.notes],
   ] : [];
